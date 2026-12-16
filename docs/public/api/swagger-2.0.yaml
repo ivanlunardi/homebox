@@ -551,6 +551,90 @@ definitions:
         - $ref: '#/definitions/ent.Group'
         description: Group holds the value of the group edge.
     type: object
+  ent.FederatedCredential:
+    properties:
+      audience:
+        description: Audience holds the value of the "audience" field.
+        type: string
+      claim_conditions:
+        additionalProperties:
+          type: string
+        description: ClaimConditions holds the value of the "claim_conditions" field.
+        type: object
+      created_at:
+        description: CreatedAt holds the value of the "created_at" field.
+        type: string
+      edges:
+        allOf:
+        - $ref: '#/definitions/ent.FederatedCredentialEdges'
+        description: |-
+          Edges holds the relations/edges for other nodes in the graph.
+          The values are being populated by the FederatedCredentialQuery when eager-loading is set.
+      id:
+        description: ID of the ent.
+        type: string
+      issuer:
+        description: Issuer holds the value of the "issuer" field.
+        type: string
+      last_used_at:
+        description: LastUsedAt holds the value of the "last_used_at" field.
+        type: string
+      name:
+        description: Name holds the value of the "name" field.
+        type: string
+      subject:
+        description: Subject holds the value of the "subject" field.
+        type: string
+      updated_at:
+        description: UpdatedAt holds the value of the "updated_at" field.
+        type: string
+      user_id:
+        description: UserID holds the value of the "user_id" field.
+        type: string
+    type: object
+  ent.FederatedCredentialEdges:
+    properties:
+      tokens:
+        description: Tokens holds the value of the tokens edge.
+        items:
+          $ref: '#/definitions/ent.FederatedToken'
+        type: array
+      user:
+        allOf:
+        - $ref: '#/definitions/ent.User'
+        description: User holds the value of the user edge.
+    type: object
+  ent.FederatedToken:
+    properties:
+      created_at:
+        description: CreatedAt holds the value of the "created_at" field.
+        type: string
+      credential_id:
+        description: CredentialID holds the value of the "credential_id" field.
+        type: string
+      edges:
+        allOf:
+        - $ref: '#/definitions/ent.FederatedTokenEdges'
+        description: |-
+          Edges holds the relations/edges for other nodes in the graph.
+          The values are being populated by the FederatedTokenQuery when eager-loading is set.
+      expires_at:
+        description: ExpiresAt holds the value of the "expires_at" field.
+        type: string
+      id:
+        description: ID of the ent.
+        type: string
+      updated_at:
+        description: UpdatedAt holds the value of the "updated_at" field.
+        type: string
+    type: object
+  ent.FederatedTokenEdges:
+    properties:
+      credential:
+        allOf:
+        - $ref: '#/definitions/ent.FederatedCredential'
+        description: Credential holds the value of the credential edge.
+    type: object
   ent.Group:
     properties:
       created_at:
@@ -1013,6 +1097,12 @@ definitions:
         description: AuthTokens holds the value of the auth_tokens edge.
         items:
           $ref: '#/definitions/ent.AuthTokens'
+        type: array
+      federated_credentials:
+        description: FederatedCredentials holds the value of the federated_credentials
+          edge.
+        items:
+          $ref: '#/definitions/ent.FederatedCredential'
         type: array
       groups:
         description: Groups holds the value of the groups edge.
@@ -1963,6 +2053,61 @@ definitions:
       updatedAt:
         type: string
     type: object
+  repo.FederatedCredentialCreate:
+    properties:
+      audience:
+        maxLength: 1024
+        minLength: 1
+        type: string
+      claimConditions:
+        additionalProperties:
+          type: string
+        description: |-
+          ClaimConditions are extra claims the token must carry, each compared
+          exactly against its string value, e.g. {"environment": "production"}.
+        type: object
+      issuer:
+        maxLength: 2048
+        minLength: 1
+        type: string
+      name:
+        maxLength: 255
+        minLength: 1
+        type: string
+      subject:
+        maxLength: 1024
+        minLength: 1
+        type: string
+    required:
+    - audience
+    - issuer
+    - name
+    - subject
+    type: object
+  repo.FederatedCredentialOut:
+    properties:
+      audience:
+        type: string
+      claimConditions:
+        additionalProperties:
+          type: string
+        type: object
+      createdAt:
+        type: string
+      id:
+        type: string
+      issuer:
+        type: string
+      lastUsedAt:
+        type: string
+        x-nullable: true
+      name:
+        type: string
+      subject:
+        type: string
+      userId:
+        type: string
+    type: object
   repo.Group:
     properties:
       createdAt:
@@ -2507,6 +2652,8 @@ definitions:
         items:
           type: string
         type: array
+      hasPassword:
+        type: boolean
       id:
         type: string
       isSuperuser:
@@ -2576,6 +2723,19 @@ definitions:
       token:
         type: string
     type: object
+  services.WorkloadIdentityConfigOut:
+    properties:
+      allowedIssuers:
+        items:
+          type: string
+        type: array
+      enabled:
+        type: boolean
+      maxTokenLifetimeSeconds:
+        description: MaxTokenLifetimeSeconds is the longest an exchanged token can
+          live.
+        type: integer
+    type: object
   templatefield.Type:
     enum:
     - text
@@ -2600,6 +2760,8 @@ definitions:
     - RoleOwner
   v1.APISummary:
     properties:
+      aiIdentify:
+        type: boolean
       allowRegistration:
         type: boolean
       build:
@@ -2719,6 +2881,26 @@ definitions:
         type: integer
     required:
     - uses
+    type: object
+  v1.ImageIdentifyRequest:
+    properties:
+      image:
+        description: Image is a data URI (data:image/jpeg;base64,...) of the photo
+          to identify.
+        type: string
+      language:
+        description: Language is the BCP 47 tag the answer should be written in, e.g.
+          "it" or "en-US".
+        type: string
+    required:
+    - image
+    type: object
+  v1.ImageIdentifyResult:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
     type: object
   v1.LabelPrintItem:
     properties:
@@ -2862,6 +3044,16 @@ definitions:
         example: admin@admin.com
         type: string
     type: object
+  v1.OIDCLinkStartOut:
+    properties:
+      authUrl:
+        type: string
+    type: object
+  v1.OIDCPasswordConfirm:
+    properties:
+      password:
+        type: string
+    type: object
   v1.OIDCStatus:
     properties:
       allowLocal:
@@ -2871,6 +3063,8 @@ definitions:
       buttonText:
         type: string
       enabled:
+        type: boolean
+      initialized:
         type: boolean
     type: object
   v1.ResetPasswordRequest:
@@ -2896,6 +3090,17 @@ definitions:
     properties:
       enabled:
         type: boolean
+    type: object
+  v1.TokenExchangeResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      issued_token_type:
+        type: string
+      token_type:
+        type: string
     type: object
   v1.TokenResponse:
     properties:
@@ -4601,6 +4806,30 @@ paths:
       summary: Test Notifier
       tags:
       - Notifiers
+  /v1/products/identify-from-image:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Photo to identify
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ImageIdentifyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.ImageIdentifyResult'
+      security:
+      - Bearer: []
+      summary: Suggest a name and description for an object from a photo using an
+        AI vision model
+      tags:
+      - Items
   /v1/products/search-from-barcode:
     get:
       parameters:
@@ -5196,6 +5425,118 @@ paths:
       summary: Delete API Key
       tags:
       - User
+  /v1/users/self/federated-credentials:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.FederatedCredentialOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: List Federated Credentials
+      tags:
+      - User
+    post:
+      parameters:
+      - description: Federated Credential Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.FederatedCredentialCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.FederatedCredentialOut'
+      security:
+      - Bearer: []
+      summary: Create Federated Credential
+      tags:
+      - User
+  /v1/users/self/federated-credentials/{id}:
+    delete:
+      parameters:
+      - description: Federated Credential ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete Federated Credential
+      tags:
+      - User
+  /v1/users/self/federated-credentials/config:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.WorkloadIdentityConfigOut'
+      security:
+      - Bearer: []
+      summary: Get Workload Identity Settings
+      tags:
+      - User
+  /v1/users/self/oidc/link:
+    post:
+      consumes:
+      - application/json
+      description: Confirms the current password and starts an OIDC flow whose callback
+        links the returned identity to the signed-in account.
+      parameters:
+      - description: Current password
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.OIDCPasswordConfirm'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.OIDCLinkStartOut'
+      security:
+      - Bearer: []
+      summary: Start linking an SSO identity
+      tags:
+      - User
+  /v1/users/self/oidc/unlink:
+    post:
+      consumes:
+      - application/json
+      description: Confirms the current password and removes the OIDC identity linked
+        to the signed-in account.
+      parameters:
+      - description: Current password
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.OIDCPasswordConfirm'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Unlink the SSO identity
+      tags:
+      - User
   /v1/users/self/settings:
     get:
       produces:
@@ -5243,6 +5584,47 @@ paths:
       summary: Update user settings
       tags:
       - User
+  /v1/users/token-exchange:
+    post:
+      consumes:
+      - application/x-www-form-urlencoded
+      - application/json
+      description: |-
+        Workload identity federation (RFC 8693 token exchange). Send a JWT from an
+        issuer the server trusts, plus the ID of a federated credential, as
+        application/x-www-form-urlencoded or JSON. If the token matches the
+        credential, a short-lived bearer token acting as the credential's owner is
+        returned. Errors use the OAuth error shape, e.g. {"error": "invalid_grant"}.
+      parameters:
+      - description: urn:ietf:params:oauth:grant-type:token-exchange
+        in: formData
+        name: grant_type
+        required: true
+        type: string
+      - description: The workload's JWT
+        in: formData
+        name: subject_token
+        required: true
+        type: string
+      - description: urn:ietf:params:oauth:token-type:jwt (default) or urn:ietf:params:oauth:token-type:id_token
+        in: formData
+        name: subject_token_type
+        type: string
+      - description: Federated credential ID
+        in: formData
+        name: client_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.TokenExchangeResponse'
+      summary: Exchange A Workload Token
+      tags:
+      - Authentication
 schemes:
 - https
 - http

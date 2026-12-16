@@ -1,0 +1,225 @@
+package v1
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/hay-kot/httpkit/errchain"
+	"github.com/hay-kot/httpkit/server"
+	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
+)
+
+const (
+	// The client downsizes the photo before sending it, so a few MiB is plenty.
+	identifyMaxBodyBytes     = 8 << 20
+	identifyMaxResponseBytes = 1 << 20
+	identifyMaxNameRunes     = 255
+	identifyMaxDescRunes     = 1000
+)
+
+// No SSRF guard here: unlike barcode image URLs, the endpoint comes from the
+// administrator's config and usually lives on the local network.
+var identifyHTTPClient = &http.Client{}
+
+var identifyAllowedImages = map[string]bool{
+	"image/jpeg": true,
+	"image/png":  true,
+	"image/webp": true,
+}
+
+type ImageIdentifyRequest struct {
+	// Image is a data URI (data:image/jpeg;base64,...) of the photo to identify.
+	Image string `json:"image" validate:"required"`
+	// Language is the BCP 47 tag the answer should be written in, e.g. "it" or "en-US".
+	Language string `json:"language"`
+}
+
+type ImageIdentifyResult struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+// Small local models answer empty too often when offered an easy way out, so the
+// prompt insists on at least a generic name.
+const identifySystemPrompt = `You name the main object in a photo for a home inventory app.
+Answer ONLY with a JSON object, no other text:
+{"name": "<short name of the main object, include brand and model if clearly visible>", "description": "<one or two sentences describing the object>"}
+Always name the main object, even if you only know its generic kind (e.g. "Banana", "Cordless drill").
+Answer {"name": "", "description": ""} only if the photo shows no recognizable object at all.`
+
+// HandleProductIdentifyFromImage godoc
+//
+//	@Summary	Suggest a name and description for an object from a photo using an AI vision model
+//	@Tags		Items
+//	@Accept		json
+//	@Produce	json
+//	@Param		payload	body		ImageIdentifyRequest	true	"Photo to identify"
+//	@Success	200		{object}	ImageIdentifyResult
+//	@Router		/v1/products/identify-from-image [POST]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleProductIdentifyFromImage(conf config.AIConf) errchain.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		if !conf.Enabled || conf.Endpoint == "" || conf.Model == "" {
+			return validate.NewRequestError(errors.New("AI identification is not configured"), http.StatusServiceUnavailable)
+		}
+
+		r.Body = http.MaxBytesReader(w, r.Body, identifyMaxBodyBytes)
+		var req ImageIdentifyRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return validate.NewRequestError(err, http.StatusBadRequest)
+		}
+
+		dataURI, err := checkImageDataURI(req.Image)
+		if err != nil {
+			return validate.NewRequestError(err, http.StatusBadRequest)
+		}
+
+		language := languageName(req.Language)
+
+		// Local models on CPU can take well over web.write_timeout.
+		allowSlowResponse(w, r)
+
+		ctx, cancel := context.WithTimeout(r.Context(), conf.Timeout)
+		defer cancel()
+
+		result, err := identifyImage(ctx, conf, dataURI, language)
+		if err != nil {
+			log.Error().Err(err).Msg("AI image identification failed")
+			return validate.NewRequestError(errors.New("AI model request failed"), http.StatusBadGateway)
+		}
+
+		return server.JSON(w, http.StatusOK, result)
+	}
+}
+
+// languageName turns a BCP 47 tag into its English name ("it" -> "Italian"):
+// small quantized models misread bare tags and answer in a random language.
+// The name comes from a fixed table, so client input never reaches the prompt.
+func languageName(tag string) string {
+	t, err := language.Parse(tag)
+	if err != nil {
+		return "English"
+	}
+	if name := display.English.Languages().Name(t); name != "" {
+		return name
+	}
+	return "English"
+}
+
+// checkImageDataURI verifies that s is a base64 data URI holding one of the
+// allowed image types, checking the actual bytes rather than the declared type.
+func checkImageDataURI(s string) (string, error) {
+	meta, payload, ok := strings.Cut(s, ",")
+	if !ok || !strings.HasPrefix(meta, "data:") || !strings.HasSuffix(meta, ";base64") {
+		return "", errors.New("image must be a base64 data URI")
+	}
+
+	raw, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil {
+		return "", errors.New("image is not valid base64")
+	}
+
+	mime := http.DetectContentType(raw)
+	if !identifyAllowedImages[mime] {
+		return "", fmt.Errorf("unsupported image type: %s", mime)
+	}
+
+	return "data:" + mime + ";base64," + payload, nil
+}
+
+type chatCompletionResponse struct {
+	Choices []struct {
+		Message struct {
+			Content string `json:"content"`
+		} `json:"message"`
+	} `json:"choices"`
+}
+
+func identifyImage(ctx context.Context, conf config.AIConf, dataURI, language string) (ImageIdentifyResult, error) {
+	body, err := json.Marshal(map[string]any{
+		"model":       conf.Model,
+		"temperature": 0.2,
+		"max_tokens":  400,
+		"messages": []any{
+			map[string]any{"role": "system", "content": identifySystemPrompt},
+			map[string]any{"role": "user", "content": []any{
+				map[string]any{"type": "text", "text": "Identify this object. Write name and description in " + language + "."},
+				map[string]any{"type": "image_url", "image_url": map[string]string{"url": dataURI}},
+			}},
+		},
+	})
+	if err != nil {
+		return ImageIdentifyResult{}, err
+	}
+
+	endpoint := strings.TrimRight(conf.Endpoint, "/") + "/chat/completions"
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return ImageIdentifyResult{}, err
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	if conf.APIKey != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+conf.APIKey)
+	}
+
+	resp, err := identifyHTTPClient.Do(httpReq)
+	if err != nil {
+		return ImageIdentifyResult{}, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return ImageIdentifyResult{}, fmt.Errorf("model endpoint returned %d: %s", resp.StatusCode, snippet)
+	}
+
+	var completion chatCompletionResponse
+	if err := json.NewDecoder(io.LimitReader(resp.Body, identifyMaxResponseBytes)).Decode(&completion); err != nil {
+		return ImageIdentifyResult{}, fmt.Errorf("decoding model response: %w", err)
+	}
+	if len(completion.Choices) == 0 {
+		return ImageIdentifyResult{}, errors.New("model response has no choices")
+	}
+
+	content := completion.Choices[0].Message.Content
+	log.Debug().Int("image_bytes", base64.StdEncoding.DecodedLen(len(dataURI))).Str("answer", truncateRunes(content, 500)).Msg("AI image identification answer")
+	return parseIdentifyAnswer(content)
+}
+
+// parseIdentifyAnswer extracts the JSON object from the model's answer. Models
+// often wrap it in a ```json fence or add a sentence around it.
+func parseIdentifyAnswer(content string) (ImageIdentifyResult, error) {
+	start := strings.Index(content, "{")
+	end := strings.LastIndex(content, "}")
+	if start < 0 || end < start {
+		return ImageIdentifyResult{}, fmt.Errorf("no JSON object in model answer: %q", truncateRunes(content, 200))
+	}
+
+	var res ImageIdentifyResult
+	if err := json.Unmarshal([]byte(content[start:end+1]), &res); err != nil {
+		return ImageIdentifyResult{}, fmt.Errorf("invalid JSON in model answer: %w", err)
+	}
+
+	res.Name = truncateRunes(strings.TrimSpace(res.Name), identifyMaxNameRunes)
+	res.Description = truncateRunes(strings.TrimSpace(res.Description), identifyMaxDescRunes)
+	return res, nil
+}
+
+func truncateRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n])
+}

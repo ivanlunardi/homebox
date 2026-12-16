@@ -192,8 +192,12 @@
         "
         :button-label="$t('components.entity.create_modal.upload_photos')"
         :existing-count="form.photos.length"
-        @selected="appendPhotos"
+        @selected="onPhotosSelected"
       />
+      <p v-if="identifying" class="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+        <MdiLoading class="size-4 animate-spin" />
+        {{ $t("components.entity.create_modal.identifying_photo") }}
+      </p>
       <div class="mt-4 flex flex-row-reverse">
         <ButtonGroup>
           <Button :disabled="loading" type="submit" class="group">
@@ -246,6 +250,7 @@
   import MdiFileDocumentOutline from "~icons/mdi/file-document-outline";
   import MdiChevronDown from "~icons/mdi/chevron-down";
   import MdiClose from "~icons/mdi/close";
+  import MdiLoading from "~icons/mdi/loading";
   import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { useDialog, useDialogHotkey } from "~/components/ui/dialog-provider";
   import TagSelector from "~/components/Tag/Selector.vue";
@@ -266,8 +271,9 @@
   } from "~/components/Form/photo-uploader";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
   import EntitySelector from "~/components/Entity/Selector.vue";
+  import { identifyPhoto, useServerAIIdentify } from "~/composables/use-photo-identify";
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 
   useDialogHotkey(DialogID.CreateEntity, { code: "Digit1", shift: true }, () => ({
@@ -530,6 +536,55 @@
     form.photos.push(...photos);
   }
 
+  const aiEnabled = useServerAIIdentify();
+  const identifying = ref(false);
+  // Bumped whenever the form is reset, so a late answer never lands in the next item.
+  let identifyRun = 0;
+
+  function onPhotosSelected(photos: PhotoPreview[]) {
+    const isFirstPhoto = form.photos.length === 0;
+    appendPhotos(photos);
+    if (
+      aiEnabled.value &&
+      isFirstPhoto &&
+      photos[0] &&
+      !selectedEntityType.value?.isLocation &&
+      (!form.name || !form.description)
+    ) {
+      void identifyFromPhoto(photos[0].fileBase64);
+    }
+  }
+
+  async function identifyFromPhoto(photo: string) {
+    const run = ++identifyRun;
+    identifying.value = true;
+    try {
+      const { suggestion, aiFailed } = await identifyPhoto(api, photo, locale.value);
+      if (run !== identifyRun) return;
+
+      if (aiFailed) toast.error(t("components.entity.create_modal.toast.identify_failed"));
+      if (!suggestion) {
+        if (!aiFailed) toast.info(t("components.entity.create_modal.toast.identify_nothing"));
+        return;
+      }
+
+      // Only fill what is still empty: anything typed meanwhile wins.
+      if (!form.name) form.name = suggestion.name;
+      if (!form.description) form.description = suggestion.description;
+      if (!form.manufacturer) form.manufacturer = suggestion.manufacturer;
+      if (!form.modelNumber) form.modelNumber = suggestion.modelNumber;
+      toast.success(t("components.entity.create_modal.toast.identify_success"));
+
+      if (!form.name) {
+        focused.value = false;
+        await nextTick();
+        focused.value = true;
+      }
+    } finally {
+      if (run === identifyRun) identifying.value = false;
+    }
+  }
+
   function deletePhotoAt(index: number) {
     form.photos = deletePhoto(form.photos, index);
   }
@@ -552,6 +607,8 @@
 
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.CreateEntity, async params => {
+      // Start every new entity from a clean form; a draft left by closing the dialog would leak in.
+      resetForm();
       subItemCreate.value = false;
       let parentItemLocationId = null;
       parent.value = {};
@@ -746,20 +803,7 @@
       }
     }
 
-    form.name = "";
-    form.quantity = 1;
-    form.description = "";
-    form.color = "";
-    form.manufacturer = "";
-    form.modelNumber = "";
-    form.photos = [];
-    form.tags = [];
-    selectedTemplate.value = null;
-    templateData.value = null;
-    templateUserSelected.value = false;
-    showTemplateDetails.value = false;
-    focused.value = false;
-    loading.value = false;
+    resetForm();
 
     if (close) {
       closeDialog(DialogID.CreateEntity);
@@ -774,6 +818,25 @@
       // fires — re-apply it here so the selection isn't cleared (#1489).
       await restoreLastTemplate();
     }
+  }
+
+  function resetForm() {
+    identifyRun++;
+    identifying.value = false;
+    form.name = "";
+    form.quantity = 1;
+    form.description = "";
+    form.color = "";
+    form.manufacturer = "";
+    form.modelNumber = "";
+    form.photos = [];
+    form.tags = [];
+    selectedTemplate.value = null;
+    templateData.value = null;
+    templateUserSelected.value = false;
+    showTemplateDetails.value = false;
+    focused.value = false;
+    loading.value = false;
   }
 
   function openQrScannerPage() {

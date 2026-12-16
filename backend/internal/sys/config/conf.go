@@ -63,6 +63,7 @@ type Config struct {
 	LabelMaker LabelMakerConf `yaml:"labelmaker"`
 	Thumbnail  Thumbnail      `yaml:"thumbnail"`
 	Barcode    BarcodeAPIConf `yaml:"barcode"`
+	AI         AIConf         `yaml:"ai"`
 	Otel       OTelConfig     `yaml:"otel"`
 	Auth       AuthConfig     `yaml:"auth"`
 	Notifier   NotifierConf   `yaml:"notifier"`
@@ -244,6 +245,27 @@ func (c BarcodeAPIConf) MarshalJSON() ([]byte, error) {
 	a := alias(c)
 	if a.TokenBarcodespider != "" {
 		a.TokenBarcodespider = redactedValue
+	}
+	return json.Marshal(a)
+}
+
+// AIConf configures an OpenAI-compatible vision model (LocalAI, Ollama, LM Studio,
+// vLLM, OpenAI, ...) used to suggest a name and description from a photo.
+// The endpoint is set by the administrator, so it may point at the local network.
+type AIConf struct {
+	Enabled bool `yaml:"enabled" conf:"default:false"`
+	// Endpoint is the API base URL including the version path, e.g. http://localai:8080/v1
+	Endpoint string        `yaml:"endpoint"`
+	Model    string        `yaml:"model"`
+	APIKey   string        `yaml:"api_key"  conf:"mask"`
+	Timeout  time.Duration `yaml:"timeout"  conf:"default:120s"`
+}
+
+func (c AIConf) MarshalJSON() ([]byte, error) {
+	type alias AIConf
+	a := alias(c)
+	if a.APIKey != "" {
+		a.APIKey = redactedValue
 	}
 	return json.Marshal(a)
 }

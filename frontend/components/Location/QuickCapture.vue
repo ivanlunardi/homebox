@@ -43,6 +43,7 @@
 
   const { t, locale } = useI18n();
   const api = useUserApi();
+  const preferences = useViewPreferences();
   const aiEnabled = useServerAIIdentify();
   const entityTypeStore = useEntityTypeStore();
 
@@ -69,17 +70,28 @@
     fileInput.value?.click();
   }
 
-  // shortcut: the review tag is matched by its localized name, so switching UI language starts a new tag;
-  // upgrade to a dedicated "needs review" flag on the entity if this gets upstream.
+  // The review tag is chosen in the profile; until then it is found or created by its localized name
+  // and remembered, so renaming it or switching language later keeps using the same tag.
   async function findOrCreateReviewTag(): Promise<string | null> {
-    const name = t("components.location.quick_capture.review_tag");
     const { data: tags, error } = await api.tags.getAll();
     if (error) return null;
-    const existing = tags.find(tag => tag.name === name);
-    if (existing) return existing.id;
+    const chosen = tags.find(tag => tag.id === preferences.value.reviewTagId);
+    if (chosen) return chosen.id;
 
-    const { data: created, error: createError } = await api.tags.create({ name, description: "", color: "", icon: "" });
-    return createError ? null : created.id;
+    const name = t("components.location.quick_capture.review_tag");
+    let id = tags.find(tag => tag.name === name)?.id;
+    if (!id) {
+      const { data: created, error: createError } = await api.tags.create({
+        name,
+        description: "",
+        color: "",
+        icon: "",
+      });
+      if (createError) return null;
+      id = created.id;
+    }
+    preferences.value.reviewTagId = id;
+    return id;
   }
 
   /** Creates one item per object found in the photo (a placeholder if none) and returns how many. */

@@ -61,6 +61,7 @@
       :item="item.original"
       :table-row="preferences.quickActions.enabled ? item : undefined"
       :location-flat-tree="locationFlatTree"
+      @refresh="$emit('refresh')"
     />
   </div>
 </template>

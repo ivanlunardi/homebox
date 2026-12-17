@@ -216,6 +216,8 @@
                 "download": "Download",
                 "open_new_tab": "Apri in una nuova scheda"
             },
+            "mark_reviewed": "Revisionato",
+            "mark_reviewed_failed": "Impossibile togliere il tag di revisione",
             "product_import": {
                 "barcode": "Codice a barre del prodotto",
                 "db_source": "DB sorgente",
@@ -810,6 +812,9 @@
         "notifiers": "Notifiche",
         "notifiers_sub": "Ricevi notifiche per i prossimi promemoria di manutenzione",
         "override_locale": "Sovrascrivi Data e Valuta della lingua",
+        "review_tag": "Tag di revisione",
+        "review_tag_none": "Non ancora scelto",
+        "review_tag_sub": "La cattura rapida aggiunge questo tag ai nuovi oggetti; gli oggetti che lo hanno mostrano un pulsante \"Revisionato\" che lo toglie",
         "test": "Test",
         "theme_settings": "Impostazioni Tema",
         "theme_settings_sub": "Le impostazioni del tema sono memorizzate nella memoria locale del tuo browser. Puoi cambiare il tema \nin qualsiasi momento. Se hai problemi a impostare il tuo tema, prova a ricaricare la pagina.",

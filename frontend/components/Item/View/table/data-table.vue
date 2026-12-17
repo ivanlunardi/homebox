@@ -168,6 +168,13 @@
 
   watch(() => pagination.value.pageIndex, scrollToTop);
   watch(() => props.externalPagination?.page, scrollToTop);
+
+  // The bottom controls only save scrolling back up on a long list; on one page they just repeat the top ones.
+  const fitsOnOnePage = computed(() =>
+    props.externalPagination
+      ? props.externalPagination.totalSize <= props.externalPagination.pageSize
+      : props.data.length <= pagination.value.pageSize
+  );
 </script>
 
 <template>
@@ -243,7 +250,7 @@
       <div>
         <TableView :table="table" :columns="columns" />
       </div>
-      <div v-if="!props.disableControls" class="border-t p-3">
+      <div v-if="!props.disableControls && !fitsOnOnePage" class="border-t p-3">
         <DataTableControls
           :table="table"
           :pagination="pagination"
@@ -262,7 +269,7 @@
         />
       </div>
       <CardView :table="table" :location-flat-tree="locationFlatTree" @refresh="$emit('refresh')" />
-      <div v-if="!props.disableControls" class="pt-2">
+      <div v-if="!props.disableControls && !fitsOnOnePage" class="pt-2">
         <DataTableControls
           :table="table"
           :pagination="pagination"

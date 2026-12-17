@@ -125,6 +125,7 @@
                 "entity_name": "{type} Nome",
                 "entity_photo": "{type} Foto 📷",
                 "entity_quantity": "{type} Quantità",
+                "identifying_photo": "Riconoscimento dell'oggetto nella foto…",
                 "parent_item": "Oggetto padre",
                 "product_tooltip_input_barcode": "Inserisci automaticamente dal barcode segnalato a mano",
                 "product_tooltip_scan_barcode": "Inserisci automaticamente dal barcode preso con 📷",
@@ -134,6 +135,9 @@
                     "create_failed": "Non ho potuto creare un {type}",
                     "create_success": "{type} creato",
                     "failed_load_parent": "Non è possibile caricare l'oggetto parent - seleziona manualmente",
+                    "identify_failed": "Impossibile riconoscere l'oggetto con l'AI - compila i campi a mano",
+                    "identify_nothing": "Nessun prodotto riconosciuto nella foto",
+                    "identify_success": "Campi compilati dalla foto - controllali prima di salvare",
                     "no_canvas_support": "Il browser non supporta operazioni canvas",
                     "please_select_entity_type": "Per favore seleziona un tipo di entità.",
                     "please_select_location": "Per favore seleziona un luogo.",
@@ -281,6 +285,30 @@
             }
         },
         "location": {
+            "create_boxes": {
+                "button": "Crea scatole",
+                "count": "Quante",
+                "create": "Crea {count} scatole",
+                "default_prefix": "Scatola",
+                "done": "{count} scatole create",
+                "failed": "Interrotto dopo {created} scatole su {total}: creazione non riuscita",
+                "prefix": "Prefisso del nome (facoltativo)",
+                "preview": "{first} … {last}",
+                "print": "Stampa etichette",
+                "start": "Primo numero",
+                "title": "Crea scatole numerate",
+                "type": "Tipo"
+            },
+            "quick_capture": {
+                "button": "Cattura rapida",
+                "done": "{count} oggetti aggiunti da revisionare",
+                "placeholder_name": "Oggetto da revisionare {n}",
+                "progress": "Aggiunta {done} di {total}…",
+                "review": "Revisiona",
+                "review_tag": "Da revisionare",
+                "setup_failed": "Impossibile avviare la cattura rapida",
+                "some_failed": "{failed} foto su {total} non sono state aggiunte"
+            },
             "selector": {
                 "clear": "Rimuovi Selezione Posizione",
                 "no_location_found": "Nessusa posizione trovata",

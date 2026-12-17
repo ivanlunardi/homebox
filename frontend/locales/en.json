@@ -328,6 +328,20 @@
             }
         },
         "location": {
+            "create_boxes": {
+                "button": "Create Boxes",
+                "count": "How many",
+                "create": "Create {count} boxes",
+                "default_prefix": "Box",
+                "done": "{count} boxes created",
+                "failed": "Stopped after {created} of {total} boxes: creation failed",
+                "prefix": "Name prefix (optional)",
+                "preview": "{first} … {last}",
+                "print": "Print labels",
+                "start": "First number",
+                "title": "Create numbered boxes",
+                "type": "Type"
+            },
             "create_item": "Create Item",
             "quick_capture": {
                 "button": "Quick Capture",

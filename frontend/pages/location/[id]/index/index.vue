@@ -34,6 +34,7 @@
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
   import LocationQuickCapture from "~/components/Location/QuickCapture.vue";
+  import LocationCreateBoxes from "~/components/Location/CreateBoxes.vue";
   import TagChip from "~/components/Tag/Chip.vue";
 
   definePageMeta({
@@ -50,7 +51,7 @@
 
   const locationId = computed<string>(() => route.params.id as string);
 
-  const { data: location } = useAsyncData(locationId.value, async () => {
+  const { data: location, refresh: refreshLocation } = useAsyncData(locationId.value, async () => {
     const { data, error } = await api.items.getLocation(locationId.value);
     if (error) {
       toast.error(t("locations.toast.failed_load_location"));
@@ -293,6 +294,11 @@
                 </span>
               </Button>
               <LocationQuickCapture :location-id="location.id" @done="refreshItemList" />
+              <LocationCreateBoxes
+                :location-id="location.id"
+                :existing-names="(location.children ?? []).map(child => child.name)"
+                @done="refreshLocation"
+              />
               <Button class="w-9 md:w-auto" @click="goToEdit">
                 <MdiPencil name="mdi-pencil" />
                 <span class="hidden md:inline">

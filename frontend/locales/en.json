@@ -329,6 +329,16 @@
         },
         "location": {
             "create_item": "Create Item",
+            "quick_capture": {
+                "button": "Quick Capture",
+                "done": "{count} items added for review",
+                "placeholder_name": "Unreviewed item {n}",
+                "progress": "Adding {done} of {total}…",
+                "review": "Review",
+                "review_tag": "To review",
+                "setup_failed": "Couldn't start quick capture",
+                "some_failed": "{failed} of {total} photos could not be added"
+            },
             "selector": {
                 "clear": "Clear Location Selection",
                 "no_location_found": "No location found",

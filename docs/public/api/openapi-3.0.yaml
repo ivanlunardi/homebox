@@ -5526,6 +5526,13 @@ components:
           type: string
         name:
           type: string
+        quantity:
+          description: >-
+            Quantity is how many copies of the object the model counted, always
+            1..identifyMaxQuantity.
+
+            Treat it as a guess: small models often miss one or two in a crowded photo.
+          type: integer
     v1.LabelPrintItem:
       type: object
       required:

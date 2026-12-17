@@ -573,6 +573,7 @@
       if (!form.description) form.description = suggestion.description;
       if (!form.manufacturer) form.manufacturer = suggestion.manufacturer;
       if (!form.modelNumber) form.modelNumber = suggestion.modelNumber;
+      if (form.quantity === 1) form.quantity = suggestion.quantity;
       toast.success(t("components.entity.create_modal.toast.identify_success"));
 
       if (!form.name) {

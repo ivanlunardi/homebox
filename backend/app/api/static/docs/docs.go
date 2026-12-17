@@ -8182,6 +8182,10 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "quantity": {
+                    "description": "Quantity is how many copies of the object the model counted, always 1..identifyMaxQuantity.\nTreat it as a guess: small models often miss one or two in a crowded photo.",
+                    "type": "integer"
                 }
             }
         },

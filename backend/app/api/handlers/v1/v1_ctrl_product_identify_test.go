@@ -32,9 +32,14 @@ func TestParseIdentifyAnswer(t *testing.T) {
 		want    ImageIdentifyResult
 		wantErr bool
 	}{
-		{"plain json", `{"name":"Drill","description":"A cordless drill."}`, ImageIdentifyResult{"Drill", "A cordless drill."}, false},
-		{"fenced", "Sure!\n```json\n{\"name\": \" DeWalt DCD777 \", \"description\": \"Drill\"}\n```", ImageIdentifyResult{"DeWalt DCD777", "Drill"}, false},
-		{"unknown object", `{"name":"","description":""}`, ImageIdentifyResult{}, false},
+		{"plain json", `{"name":"Drill","description":"A cordless drill."}`, ImageIdentifyResult{"Drill", "A cordless drill.", 1}, false},
+		{"fenced", "Sure!\n```json\n{\"name\": \" DeWalt DCD777 \", \"description\": \"Drill\"}\n```", ImageIdentifyResult{"DeWalt DCD777", "Drill", 1}, false},
+		{"unknown object", `{"name":"","description":"","quantity":0}`, ImageIdentifyResult{Quantity: 1}, false},
+		{"quantity", `{"name":"PSU","description":"","quantity":5}`, ImageIdentifyResult{"PSU", "", 5}, false},
+		{"quoted quantity", `{"name":"PSU","description":"","quantity":" 5 "}`, ImageIdentifyResult{"PSU", "", 5}, false},
+		{"fractional quantity", `{"name":"PSU","description":"","quantity":2.5}`, ImageIdentifyResult{"PSU", "", 1}, false},
+		{"huge quantity", `{"name":"PSU","description":"","quantity":99999}`, ImageIdentifyResult{"PSU", "", 1}, false},
+		{"bad quantity keeps name", `{"name":"PSU","description":"","quantity":"five"}`, ImageIdentifyResult{"PSU", "", 1}, false},
 		{"no json", "I cannot see anything", ImageIdentifyResult{}, true},
 		{"broken json", `{"name": "x",}`, ImageIdentifyResult{}, true},
 	}
@@ -89,7 +94,7 @@ func TestHandleProductIdentifyFromImage(t *testing.T) {
 		assert.Equal(t, "/v1/chat/completions", r.URL.Path)
 		gotAuth = r.Header.Get("Authorization")
 		_ = json.NewDecoder(r.Body).Decode(&gotBody)
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"name\":\"Trapano\",\"description\":\"Un trapano.\"}"}}]}`))
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"name\":\"Trapano\",\"description\":\"Un trapano.\",\"quantity\":3}"}}]}`))
 	}))
 	defer model.Close()
 
@@ -104,7 +109,7 @@ func TestHandleProductIdentifyFromImage(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 	var res ImageIdentifyResult
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &res))
-	assert.Equal(t, ImageIdentifyResult{"Trapano", "Un trapano."}, res)
+	assert.Equal(t, ImageIdentifyResult{"Trapano", "Un trapano.", 3}, res)
 	assert.Equal(t, "Bearer secret", gotAuth)
 	assert.Equal(t, "llava", gotBody["model"])
 	assert.Contains(t, fmt.Sprint(gotBody["messages"]), "in Italian.")

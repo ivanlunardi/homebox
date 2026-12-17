@@ -12,6 +12,7 @@ export interface PhotoSuggestion {
   description: string;
   manufacturer: string;
   modelNumber: string;
+  quantity: number;
 }
 
 export interface PhotoIdentifyOutcome {
@@ -123,6 +124,7 @@ export async function identifyPhoto(api: UserClient, photo: string, language: st
       description,
       manufacturer: product?.manufacturer ?? "",
       modelNumber: product?.modelNumber ?? "",
+      quantity: ai?.quantity || 1,
     },
     aiFailed,
   };

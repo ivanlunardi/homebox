@@ -1801,6 +1801,11 @@ export interface ImageIdentifyRequest {
 export interface ImageIdentifyResult {
   description: string;
   name: string;
+  /**
+   * Quantity is how many copies of the object the model counted, always 1..identifyMaxQuantity.
+   * Treat it as a guess: small models often miss one or two in a crowded photo.
+   */
+  quantity: number;
 }
 
 export interface LabelPrintItem {

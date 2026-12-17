@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/hay-kot/httpkit/errchain"
@@ -26,6 +28,7 @@ const (
 	identifyMaxResponseBytes = 1 << 20
 	identifyMaxNameRunes     = 255
 	identifyMaxDescRunes     = 1000
+	identifyMaxQuantity      = 1000
 )
 
 // No SSRF guard here: unlike barcode image URLs, the endpoint comes from the
@@ -48,15 +51,19 @@ type ImageIdentifyRequest struct {
 type ImageIdentifyResult struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
+	// Quantity is how many copies of the object the model counted, always 1..identifyMaxQuantity.
+	// Treat it as a guess: small models often miss one or two in a crowded photo.
+	Quantity int `json:"quantity"`
 }
 
 // Small local models answer empty too often when offered an easy way out, so the
 // prompt insists on at least a generic name.
 const identifySystemPrompt = `You name the main object in a photo for a home inventory app.
 Answer ONLY with a JSON object, no other text:
-{"name": "<short name of the main object, include brand and model if clearly visible>", "description": "<one or two sentences describing the object>"}
+{"name": "<short name of the main object, include brand and model if clearly visible>", "description": "<one or two sentences describing the object>", "quantity": <how many copies of that same object are visible, as an integer>}
 Always name the main object, even if you only know its generic kind (e.g. "Banana", "Cordless drill").
-Answer {"name": "", "description": ""} only if the photo shows no recognizable object at all.`
+Count only identical copies of the main object; ignore packaging, cables and other objects.
+Answer {"name": "", "description": "", "quantity": 0} only if the photo shows no recognizable object at all.`
 
 // HandleProductIdentifyFromImage godoc
 //
@@ -206,14 +213,42 @@ func parseIdentifyAnswer(content string) (ImageIdentifyResult, error) {
 		return ImageIdentifyResult{}, fmt.Errorf("no JSON object in model answer: %q", truncateRunes(content, 200))
 	}
 
-	var res ImageIdentifyResult
-	if err := json.Unmarshal([]byte(content[start:end+1]), &res); err != nil {
+	// Quantity is decoded loosely: a bad count must not throw away a good name.
+	var answer struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		Quantity    any    `json:"quantity"`
+	}
+	if err := json.Unmarshal([]byte(content[start:end+1]), &answer); err != nil {
 		return ImageIdentifyResult{}, fmt.Errorf("invalid JSON in model answer: %w", err)
 	}
 
-	res.Name = truncateRunes(strings.TrimSpace(res.Name), identifyMaxNameRunes)
-	res.Description = truncateRunes(strings.TrimSpace(res.Description), identifyMaxDescRunes)
-	return res, nil
+	return ImageIdentifyResult{
+		Name:        truncateRunes(strings.TrimSpace(answer.Name), identifyMaxNameRunes),
+		Description: truncateRunes(strings.TrimSpace(answer.Description), identifyMaxDescRunes),
+		Quantity:    parseQuantity(answer.Quantity),
+	}, nil
+}
+
+// parseQuantity accepts 5, 5.0 or "5" and falls back to 1 for anything else or out of range.
+func parseQuantity(v any) int {
+	var q float64
+	switch t := v.(type) {
+	case float64:
+		q = t
+	case string:
+		n, err := strconv.Atoi(strings.TrimSpace(t))
+		if err != nil {
+			return 1
+		}
+		q = float64(n)
+	default:
+		return 1
+	}
+	if q < 1 || q > identifyMaxQuantity || q != math.Trunc(q) {
+		return 1
+	}
+	return int(q)
 }
 
 func truncateRunes(s string, n int) string {

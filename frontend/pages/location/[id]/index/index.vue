@@ -33,6 +33,7 @@
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
+  import LocationQuickCapture from "~/components/Location/QuickCapture.vue";
   import TagChip from "~/components/Tag/Chip.vue";
 
   definePageMeta({
@@ -291,6 +292,7 @@
                   {{ $t("components.location.create_item") }}
                 </span>
               </Button>
+              <LocationQuickCapture :location-id="location.id" @done="refreshItemList" />
               <Button class="w-9 md:w-auto" @click="goToEdit">
                 <MdiPencil name="mdi-pencil" />
                 <span class="hidden md:inline">

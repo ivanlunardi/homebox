@@ -18,6 +18,7 @@
 
       <div class="relative min-h-0 flex-1">
         <video ref="video" class="size-full object-contain" autoplay playsinline muted />
+        <div v-if="flash" class="pointer-events-none absolute inset-0 border-8 border-green-500" />
         <p v-if="failed" class="absolute inset-0 flex items-center justify-center p-6 text-center">
           {{ $t("components.location.quick_capture.camera_failed") }}
         </p>
@@ -69,6 +70,8 @@
   const photos = ref<{ file: File; url: string }[]>([]);
   const ready = ref(false);
   const failed = ref(false);
+  const flash = ref(false);
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let stream: MediaStream | null = null;
 
   function stop() {
@@ -108,7 +111,11 @@
     canvas.height = 0;
     if (!blob) return;
     const file = new File([blob], `capture-${Date.now()}.jpg`, { type: "image/jpeg" });
-    photos.value.push({ file, url: URL.createObjectURL(blob) });
+    // Newest first, so the last shot is visible without scrolling the strip.
+    photos.value.unshift({ file, url: URL.createObjectURL(blob) });
+    flash.value = true;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => (flash.value = false), 1000);
   }
 
   function remove(index: number) {
@@ -117,7 +124,8 @@
   }
 
   function takenFiles() {
-    return photos.value.map(p => p.file);
+    // Hand them back in shooting order.
+    return photos.value.map(p => p.file).reverse();
   }
 
   function cancel() {
@@ -133,6 +141,7 @@
 
   onMounted(start);
   onBeforeUnmount(() => {
+    clearTimeout(flashTimer);
     stop();
     photos.value.forEach(p => URL.revokeObjectURL(p.url));
   });

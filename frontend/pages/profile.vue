@@ -9,6 +9,8 @@
   import MdiKeyVariant from "~icons/mdi/key-variant";
   import MdiContentCopy from "~icons/mdi/content-copy";
   import MdiShieldAccount from "~icons/mdi/shield-account";
+  import MdiTagCheck from "~icons/mdi/tag-check";
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Button } from "@/components/ui/button";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import { useDialog } from "@/components/ui/dialog-provider";
@@ -50,6 +52,9 @@
   function setLegacyImageFit() {
     preferences.value.legacyImageFit = !preferences.value.legacyImageFit;
   }
+
+  const tagStore = useTagStore();
+  onMounted(() => tagStore.ensureAllTagsFetched());
 
   const auth = useAuthContext();
 
@@ -619,6 +624,31 @@
             </Button>
           </div>
           <ThemePicker />
+        </div>
+      </BaseCard>
+
+      <BaseCard>
+        <template #title>
+          <BaseSectionHeader>
+            <MdiTagCheck class="mr-2" />
+            <span> {{ $t("profile.review_tag") }} </span>
+            <template #description>
+              {{ $t("profile.review_tag_sub") }}
+            </template>
+          </BaseSectionHeader>
+        </template>
+
+        <div class="px-4 pb-4">
+          <Select v-model="preferences.reviewTagId">
+            <SelectTrigger :aria-label="$t('profile.review_tag')">
+              <SelectValue :placeholder="$t('profile.review_tag_none')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="tag in tagStore.tags" :key="tag.id" :value="tag.id">
+                {{ tag.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </BaseCard>
 

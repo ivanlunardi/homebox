@@ -41,6 +41,8 @@ export type LocationViewPreferences = {
   defaultTemplateId: string | null;
   // Unit for label dimensions; null follows the locale
   measurementSystem: "metric" | "imperial" | null;
+  // Tag that quick capture puts on new items; items carrying it get a "Reviewed" button.
+  reviewTagId: string | null;
 };
 export type PreferenceSyncConfig = Partial<Record<keyof LocationViewPreferences, boolean>>;
 // An interface breaks the self-reference that a type alias cannot express.
@@ -74,6 +76,7 @@ const DEFAULT_PREFERENCES: LocationViewPreferences = {
   savedSearches: [],
   defaultTemplateId: null,
   measurementSystem: null,
+  reviewTagId: null,
 };
 let syncConfig: PreferenceSyncConfig = {
   itemDisplayView: false,

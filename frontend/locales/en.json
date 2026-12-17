@@ -253,6 +253,8 @@
                 "download": "Download",
                 "open_new_tab": "Open in new tab"
             },
+            "mark_reviewed": "Reviewed",
+            "mark_reviewed_failed": "Could not remove the review tag",
             "product_import": {
                 "barcode": "Product's barcode",
                 "db_source": "DB source",
@@ -1324,6 +1326,9 @@
         "notifiers": "Notifiers",
         "notifiers_sub": "Get notifications for upcoming maintenance reminders and warranty expirations",
         "override_locale": "Override Date and Currency Language",
+        "review_tag": "Review Tag",
+        "review_tag_none": "Not chosen yet",
+        "review_tag_sub": "Quick capture adds this tag to new items; items with it show a \"Reviewed\" button that removes it",
         "test": "Test",
         "theme_dark": "Dark Themes",
         "theme_light": "Light Themes",

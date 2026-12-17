@@ -66,6 +66,12 @@
         </div>
       </div>
     </NuxtLink>
+    <div v-if="needsReview" class="px-4 pb-4">
+      <Button size="sm" variant="secondary" class="w-full" :disabled="reviewing" @click="markReviewed">
+        <MdiCheck />
+        {{ $t("components.item.mark_reviewed") }}
+      </Button>
+    </div>
     <!-- Overlaid on the image rather than nested in the card link, since links can't contain links. -->
     <div v-if="item.parent || item.location" class="pointer-events-none absolute inset-x-0 top-0 h-[200px]">
       <div class="absolute inset-x-1 bottom-1 flex flex-wrap gap-1">
@@ -105,9 +111,33 @@
   import TagChip from "@/components/Tag/Chip.vue";
   import type { Row } from "@tanstack/vue-table";
   import { Checkbox } from "@/components/ui/checkbox";
+  import { Button } from "@/components/ui/button";
+  import { toast } from "@/components/ui/sonner";
+  import MdiCheck from "~icons/mdi/check";
+  import { useI18n } from "vue-i18n";
 
+  const emit = defineEmits<{ refresh: [] }>();
+
+  const { t } = useI18n();
   const api = useUserApi();
   const preferences = useViewPreferences();
+
+  const needsReview = computed(
+    () => !!preferences.value.reviewTagId && props.item.tags.some(tag => tag.id === preferences.value.reviewTagId)
+  );
+  const reviewing = ref(false);
+
+  async function markReviewed() {
+    reviewing.value = true;
+    const tagIds = props.item.tags.map(tag => tag.id).filter(id => id !== preferences.value.reviewTagId);
+    const { error } = await api.items.patch(props.item.id, { id: props.item.id, tagIds });
+    reviewing.value = false;
+    if (error) {
+      toast.error(t("components.item.mark_reviewed_failed"));
+      return;
+    }
+    emit("refresh");
+  }
 
   const imageUrl = computed(() => {
     if (!props.item.imageId) {

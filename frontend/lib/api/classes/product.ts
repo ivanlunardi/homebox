@@ -7,8 +7,8 @@ import type {
 } from "../types/data-contracts";
 
 export class ProductAPI extends BaseAPI {
-  searchFromBarcode(productEAN: string) {
-    return this.http.get<BarcodeProduct[]>({ url: route(`/products/search-from-barcode`, { productEAN }) });
+  searchFromBarcode(productEAN: string, signal?: AbortSignal) {
+    return this.http.get<BarcodeProduct[]>({ url: route(`/products/search-from-barcode`, { productEAN }), signal });
   }
 
   identifyFromImage(body: ImageIdentifyRequest) {

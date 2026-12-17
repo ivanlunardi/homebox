@@ -1749,6 +1749,23 @@ paths:
       responses:
         "204":
           description: No Content
+  /v1/products/identify-all-from-image:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Items
+      summary: List every object in a photo with name, description and quantity using
+        an AI vision model
+      requestBody:
+        $ref: "#/components/requestBodies/v1.ImageIdentifyRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/v1.ImageIdentifyListResult"
   /v1/products/identify-from-image:
     post:
       security:
@@ -1758,12 +1775,7 @@ paths:
       summary: Suggest a name and description for an object from a photo using an AI
         vision model
       requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/v1.ImageIdentifyRequest"
-        description: Photo to identify
-        required: true
+        $ref: "#/components/requestBodies/v1.ImageIdentifyRequest"
       responses:
         "200":
           description: OK
@@ -2580,6 +2592,13 @@ servers:
   - url: /api
 components:
   requestBodies:
+    v1.ImageIdentifyRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/v1.ImageIdentifyRequest"
+      description: Photo to identify
+      required: true
     v1.OIDCPasswordConfirm:
       content:
         application/json:
@@ -5506,6 +5525,33 @@ components:
           type: integer
           maximum: 100
           minimum: 1
+    v1.ImageIdentifyListItem:
+      type: object
+      properties:
+        box:
+          description: >-
+            Box is where the object is in the photo, as [x1, y1, x2, y2]
+            relative to the
+
+            image on a 0-1000 scale (0,0 top-left). Omitted when the model gave no usable box.
+          type: array
+          items:
+            type: integer
+        description:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+    v1.ImageIdentifyListResult:
+      type: object
+      properties:
+        items:
+          description: Items holds one entry per distinct kind of object, at most
+            identifyMaxItems.
+          type: array
+          items:
+            $ref: "#/components/schemas/v1.ImageIdentifyListItem"
     v1.ImageIdentifyRequest:
       type: object
       required:

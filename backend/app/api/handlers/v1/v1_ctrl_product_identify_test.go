@@ -56,6 +56,49 @@ func TestParseIdentifyAnswer(t *testing.T) {
 	}
 }
 
+func TestParseIdentifyList(t *testing.T) {
+	got, err := parseIdentifyList("```json\n[{\"name\":\"Mouse\",\"description\":\"d\",\"quantity\":1}," +
+		"{\"name\":\"  \",\"description\":\"unnamed\"},{\"name\":\"Pen\",\"quantity\":\"2\"}]\n```")
+	require.NoError(t, err)
+	assert.Equal(t, []ImageIdentifyListItem{{"Mouse", "d", 1, nil}, {"Pen", "", 2, nil}}, got)
+
+	// A lone object without brackets still counts as a one-entry list, box included.
+	got, err = parseIdentifyList(`{"name":"Lighter","description":"","quantity":1,"bbox_2d":[10,20,300,400]}`)
+	require.NoError(t, err)
+	assert.Equal(t, []ImageIdentifyListItem{{"Lighter", "", 1, []int{10, 20, 300, 400}}}, got)
+
+	_, err = parseIdentifyList(`[{"name":"x"}`)
+	require.Error(t, err)
+
+	got, err = parseIdentifyList(`[]`)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	many := "[" + strings.Repeat(`{"name":"x"},`, identifyMaxItems+5) + `{"name":"x"}]`
+	got, err = parseIdentifyList(many)
+	require.NoError(t, err)
+	assert.Len(t, got, identifyMaxItems)
+
+	_, err = parseIdentifyList(`[{"name": "x",}]`)
+	assert.Error(t, err)
+}
+
+func TestParseBox(t *testing.T) {
+	assert.Equal(t, []int{25, 106, 433, 633}, parseBox([]any{25.0, 106.0, 433.4, 633.0}))
+	for _, bad := range []any{
+		nil,
+		"25,106,433,633",
+		[]any{25.0, 106.0, 433.0},         // three coordinates
+		[]any{25.0, 106.0, "433", 633.0},  // not a number
+		[]any{-1.0, 106.0, 433.0, 633.0},  // outside the image
+		[]any{25.0, 106.0, 433.0, 1001.0}, // outside the image
+		[]any{433.0, 106.0, 25.0, 633.0},  // inverted
+		[]any{25.0, 106.0, 40.0, 633.0},   // too narrow to crop
+	} {
+		assert.Nil(t, parseBox(bad), "%v", bad)
+	}
+}
+
 func TestParseIdentifyAnswerTruncates(t *testing.T) {
 	long := strings.Repeat("è", identifyMaxNameRunes+10)
 	got, err := parseIdentifyAnswer(`{"name":"` + long + `","description":""}`)

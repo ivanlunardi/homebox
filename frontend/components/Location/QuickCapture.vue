@@ -7,7 +7,13 @@
     class="hidden"
     @change="onFilesSelected"
   />
-  <Button class="w-9 md:w-auto" :class="{ 'w-auto': progress }" @click="fileInput?.click()">
+  <LocationCameraCapture
+    v-if="cameraOpen"
+    @done="onCameraDone"
+    @library="onCameraLibrary"
+    @cancel="cameraOpen = false"
+  />
+  <Button class="w-9 md:w-auto" :class="{ 'w-auto': progress }" @click="openCapture">
     <MdiLoading v-if="progress" class="animate-spin" />
     <MdiCameraPlus v-else />
     <span v-if="progress" role="status">
@@ -29,7 +35,8 @@
   import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { fileToPhotoPreview } from "~/components/Form/photo-uploader";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
-  import { identifyPhoto, useServerAIIdentify } from "~/composables/use-photo-identify";
+  import { identifyPhotoObjects, useServerAIIdentify } from "~/composables/use-photo-identify";
+  import LocationCameraCapture from "~/components/Location/CameraCapture.vue";
 
   const props = defineProps<{ locationId: string }>();
   const emit = defineEmits<{ done: [] }>();
@@ -41,6 +48,26 @@
 
   const fileInput = ref<HTMLInputElement | null>(null);
   const progress = ref<{ done: number; total: number } | null>(null);
+  const cameraOpen = ref(false);
+
+  // Without camera access (no HTTPS, old browser) fall back to the system file picker.
+  function openCapture() {
+    // mediaDevices is typed as always present, but browsers leave it undefined outside HTTPS.
+    if ("mediaDevices" in navigator && navigator.mediaDevices) cameraOpen.value = true;
+    else fileInput.value?.click();
+  }
+
+  function onCameraDone(files: File[]) {
+    cameraOpen.value = false;
+    enqueue(files);
+  }
+
+  function onCameraLibrary(files: File[]) {
+    cameraOpen.value = false;
+    enqueue(files);
+    // Still inside the tap that pressed "Library", so the browser lets the picker open.
+    fileInput.value?.click();
+  }
 
   // shortcut: the review tag is matched by its localized name, so switching UI language starts a new tag;
   // upgrade to a dedicated "needs review" flag on the entity if this gets upstream.
@@ -55,30 +82,48 @@
     return createError ? null : created.id;
   }
 
-  async function addItemFromPhoto(file: File, index: number, entityTypeId: string, tagId: string) {
+  /** Creates one item per object found in the photo (a placeholder if none) and returns how many. */
+  async function addItemsFromPhoto(file: File, index: number, entityTypeId: string, tagId: string) {
     const photo = await fileToPhotoPreview(file, true);
-    const suggestion = aiEnabled.value ? (await identifyPhoto(api, photo.fileBase64, locale.value)).suggestion : null;
+    const suggestions = aiEnabled.value ? await identifyPhotoObjects(api, photo.fileBase64, locale.value) : [];
+    const drafts = suggestions.length > 0 ? suggestions : [null];
 
-    const { data, error } = await api.items.create({
-      parentId: props.locationId,
-      name: suggestion?.name || t("components.location.quick_capture.placeholder_name", { n: index + 1 }),
-      description: suggestion?.description ?? "",
-      manufacturer: suggestion?.manufacturer ?? "",
-      modelNumber: suggestion?.modelNumber ?? "",
-      quantity: suggestion?.quantity ?? 1,
-      tagIds: [tagId],
-      entityTypeId,
-    });
-    if (error) throw new Error("Failed to create item");
+    for (const suggestion of drafts) {
+      const { data, error } = await api.items.create({
+        parentId: props.locationId,
+        name: suggestion?.name || t("components.location.quick_capture.placeholder_name", { n: index + 1 }),
+        description: suggestion?.description ?? "",
+        manufacturer: suggestion?.manufacturer ?? "",
+        modelNumber: suggestion?.modelNumber ?? "",
+        quantity: suggestion?.quantity ?? 1,
+        tagIds: [tagId],
+        entityTypeId,
+      });
+      if (error) throw new Error("Failed to create item");
 
-    const { error: attachError } = await api.items.attachments.add(
-      data.id,
-      photo.file,
-      photo.photoName,
-      AttachmentTypes.Photo,
-      true
-    );
-    if (attachError) throw new Error("Failed to upload photo");
+      // The crop shows just this object; the whole photo stays as a second photo for context.
+      if (suggestion?.crop) {
+        const cropName = photo.photoName.replace(/(\.[^.]+)?$/, "-crop.jpg");
+        const { error: cropError } = await api.items.attachments.add(
+          data.id,
+          suggestion.crop,
+          cropName,
+          AttachmentTypes.Photo,
+          true
+        );
+        if (cropError) throw new Error("Failed to upload cropped photo");
+      }
+
+      const { error: attachError } = await api.items.attachments.add(
+        data.id,
+        photo.file,
+        photo.photoName,
+        AttachmentTypes.Photo,
+        !suggestion?.crop
+      );
+      if (attachError) throw new Error("Failed to upload photo");
+    }
+    return drafts.length;
   }
 
   // Photos picked while earlier ones are still processing join this queue, so the user can
@@ -94,6 +139,10 @@
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     input.value = "";
+    enqueue(files);
+  }
+
+  function enqueue(files: File[]) {
     if (files.length === 0) return;
 
     queue.push(...files);
@@ -118,10 +167,11 @@
 
       // One photo at a time: keeps the local model and iOS Safari's canvas memory within limits.
       let failed = 0;
+      let added = 0;
       let file: File | undefined;
       while ((file = queue.shift())) {
         try {
-          await addItemFromPhoto(file, progress.value!.done, entityTypeId, tagId);
+          added += await addItemsFromPhoto(file, progress.value!.done, entityTypeId, tagId);
         } catch (err) {
           console.error(err);
           failed++;
@@ -131,7 +181,6 @@
       }
 
       const total = progress.value!.total;
-      const added = total - failed;
       if (failed > 0) {
         toast.warning(t("components.location.quick_capture.some_failed", { failed, total }));
       }

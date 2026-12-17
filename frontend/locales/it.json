@@ -301,12 +301,19 @@
             },
             "quick_capture": {
                 "button": "Cattura rapida",
+                "camera_failed": "Impossibile aprire la fotocamera. Consenti l'accesso alla fotocamera nelle impostazioni, oppure usa Libreria.",
+                "camera_title": "Fotocamera",
+                "discard_confirm": "Scartare le foto scattate?",
                 "done": "{count} oggetti aggiunti da revisionare",
+                "finish": "Fine ({count})",
+                "library": "Libreria",
                 "placeholder_name": "Oggetto da revisionare {n}",
                 "progress": "Aggiunta {done} di {total}…",
+                "remove_photo": "Rimuovi foto",
                 "review": "Revisiona",
                 "review_tag": "Da revisionare",
                 "setup_failed": "Impossibile avviare la cattura rapida",
+                "shutter": "Scatta foto",
                 "some_failed": "{failed} foto su {total} non sono state aggiunte"
             },
             "selector": {
@@ -745,6 +752,7 @@
         "locations": "Posizioni",
         "maintenance": "Manutenzione",
         "profile": "Profilo",
+        "reload": "Ricarica",
         "scanner": "Scanner",
         "search": "Cerca",
         "templates": "Modelli"

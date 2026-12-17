@@ -345,12 +345,19 @@
             "create_item": "Create Item",
             "quick_capture": {
                 "button": "Quick Capture",
+                "camera_failed": "Couldn't open the camera. Allow camera access in the settings, or use Library.",
+                "camera_title": "Camera",
+                "discard_confirm": "Discard the photos you took?",
                 "done": "{count} items added for review",
+                "finish": "Done ({count})",
+                "library": "Library",
                 "placeholder_name": "Unreviewed item {n}",
                 "progress": "Adding {done} of {total}…",
+                "remove_photo": "Remove photo",
                 "review": "Review",
                 "review_tag": "To review",
                 "setup_failed": "Couldn't start quick capture",
+                "shutter": "Take photo",
                 "some_failed": "{failed} of {total} photos could not be added"
             },
             "selector": {
@@ -1192,6 +1199,7 @@
         "locations": "Locations",
         "maintenance": "Maintenance",
         "profile": "Profile",
+        "reload": "Reload",
         "scanner": "Scanner",
         "search": "Search",
         "templates": "Templates",

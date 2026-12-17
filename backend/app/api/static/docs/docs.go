@@ -2697,6 +2697,44 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/products/identify-all-from-image": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Items"
+                ],
+                "summary": "List every object in a photo with name, description and quantity using an AI vision model",
+                "parameters": [
+                    {
+                        "description": "Photo to identify",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.ImageIdentifyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.ImageIdentifyListResult"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/products/identify-from-image": {
             "post": {
                 "security": [
@@ -8155,6 +8193,39 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 100,
                     "minimum": 1
+                }
+            }
+        },
+        "v1.ImageIdentifyListItem": {
+            "type": "object",
+            "properties": {
+                "box": {
+                    "description": "Box is where the object is in the photo, as [x1, y1, x2, y2] relative to the\nimage on a 0-1000 scale (0,0 top-left). Omitted when the model gave no usable box.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "description": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "v1.ImageIdentifyListResult": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "description": "Items holds one entry per distinct kind of object, at most identifyMaxItems.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/v1.ImageIdentifyListItem"
+                    }
                 }
             }
         },

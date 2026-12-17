@@ -207,6 +207,12 @@
                   <MdiQrcodeScan />
                 </Button>
               </div>
+              <!-- A home-screen app has no browser bar, so it has no other way to reload. -->
+              <div v-if="isStandalone">
+                <Button size="icon" :aria-label="$t('menu.reload')" @click="reloadNuxtApp({ force: true })">
+                  <MdiRefresh />
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -238,6 +244,7 @@
 <script lang="ts" setup>
   import { useI18n } from "vue-i18n";
   import DOMPurify from "dompurify";
+  import { useMediaQuery } from "@vueuse/core";
   import { useTagStore } from "~/stores/tags";
   import { useLocationStore } from "~~/stores/locations";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
@@ -247,6 +254,7 @@
   import MdiTagMultiple from "~icons/mdi/tag-multiple";
   import MdiMagnify from "~icons/mdi/magnify";
   import MdiQrcodeScan from "~icons/mdi/qrcode-scan";
+  import MdiRefresh from "~icons/mdi/refresh";
   import MdiAccount from "~icons/mdi/account";
   import MdiCog from "~icons/mdi/cog";
   import MdiWrench from "~icons/mdi/wrench";
@@ -323,6 +331,12 @@
   });
 
   const search = ref("");
+
+  // iOS home-screen apps report navigator.standalone; the rest use the display-mode media query.
+  const displayStandalone = useMediaQuery("(display-mode: standalone)");
+  const isStandalone = computed(
+    () => displayStandalone.value || (import.meta.client && "standalone" in navigator && navigator.standalone === true)
+  );
 
   const triggerSearch = () => {
     if (search.value) {

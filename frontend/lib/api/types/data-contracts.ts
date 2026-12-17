@@ -1791,6 +1791,22 @@ export interface GroupInvitationCreate {
   uses: number;
 }
 
+export interface ImageIdentifyListItem {
+  /**
+   * Box is where the object is in the photo, as [x1, y1, x2, y2] relative to the
+   * image on a 0-1000 scale (0,0 top-left). Omitted when the model gave no usable box.
+   */
+  box: number[];
+  description: string;
+  name: string;
+  quantity: number;
+}
+
+export interface ImageIdentifyListResult {
+  /** Items holds one entry per distinct kind of object, at most identifyMaxItems. */
+  items: ImageIdentifyListItem[];
+}
+
 export interface ImageIdentifyRequest {
   /** Image is a data URI (data:image/jpeg;base64,...) of the photo to identify. */
   image: string;

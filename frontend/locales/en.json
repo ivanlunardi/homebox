@@ -1487,14 +1487,18 @@
         "unsupported": "AR scanning is not supported in this browser"
     },
     "tags": {
+        "generate_tags": "Generate tags",
+        "generate_tags_confirm": "Ask the AI for up to 5 tags for each of the {count} items, reusing existing tags where it can? Items keep their current tags.",
         "no_results": "No Tags Found",
         "tag_delete_confirm": "Are you sure you want to delete this tag? This action cannot be undone.",
         "toast": {
             "failed_delete_tag": "Failed to delete tag",
+            "failed_generate_tags": "Tag generation failed",
             "failed_load_tag": "Failed to load tag",
             "failed_update_tag": "Failed to update tag",
             "tag_deleted": "Tag deleted",
-            "tag_updated": "Tag updated"
+            "tag_updated": "Tag updated",
+            "tags_generated": "No item got new tags | 1 item got new tags | {count} items got new tags"
         },
         "update_tag": "Update Tag"
     },

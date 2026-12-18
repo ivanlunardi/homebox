@@ -3145,6 +3145,55 @@ definitions:
           $ref: '#/definitions/repo.ExportOut'
         type: array
     type: object
+  v1.TagSuggestItem:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - id
+    type: object
+  v1.TagSuggestRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/v1.TagSuggestItem'
+        type: array
+      language:
+        description: Language is the BCP 47 tag new tag names should be written in,
+          e.g. "it" or "en-US".
+        type: string
+      tags:
+        description: Tags are the names of the tags that already exist; the model
+          reuses them where it can.
+        items:
+          type: string
+        type: array
+    required:
+    - items
+    type: object
+  v1.TagSuggestResult:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/v1.TagSuggestResultItem'
+        type: array
+    type: object
+  v1.TagSuggestResultItem:
+    properties:
+      id:
+        type: string
+      tags:
+        description: |-
+          Tags holds at most tagSuggestMaxTagsPerItem names. A name matching an existing tag
+          (ignoring case) is returned with that tag's exact spelling.
+        items:
+          type: string
+        type: array
+    type: object
   v1.TelemetryStatus:
     properties:
       enabled:
@@ -4932,6 +4981,30 @@ paths:
       security:
       - Bearer: []
       summary: Search EAN from Barcode
+      tags:
+      - Items
+  /v1/products/suggest-tags:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Items to tag and existing tag names
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.TagSuggestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.TagSuggestResult'
+      security:
+      - Bearer: []
+      summary: Suggest up to 5 tags per item from its name and description using an
+        AI model, reusing existing tags
       tags:
       - Items
   /v1/qrcode:

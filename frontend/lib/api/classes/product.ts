@@ -4,6 +4,8 @@ import type {
   ImageIdentifyListResult,
   ImageIdentifyRequest,
   ImageIdentifyResult,
+  TagSuggestRequest,
+  TagSuggestResult,
 } from "../types/data-contracts";
 
 export class ProductAPI extends BaseAPI {
@@ -21,6 +23,13 @@ export class ProductAPI extends BaseAPI {
   identifyAllFromImage(body: ImageIdentifyRequest) {
     return this.http.post<ImageIdentifyRequest, ImageIdentifyListResult>({
       url: route(`/products/identify-all-from-image`),
+      body,
+    });
+  }
+
+  suggestTags(body: TagSuggestRequest) {
+    return this.http.post<TagSuggestRequest, TagSuggestResult>({
+      url: route(`/products/suggest-tags`),
       body,
     });
   }

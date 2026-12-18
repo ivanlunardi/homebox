@@ -2808,6 +2808,44 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/products/suggest-tags": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Items"
+                ],
+                "summary": "Suggest up to 5 tags per item from its name and description using an AI model, reusing existing tags",
+                "parameters": [
+                    {
+                        "description": "Items to tag and existing tag names",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.TagSuggestRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.TagSuggestResult"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/qrcode": {
             "get": {
                 "security": [
@@ -8562,6 +8600,74 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.ExportOut"
+                    }
+                }
+            }
+        },
+        "v1.TagSuggestItem": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.TagSuggestRequest": {
+            "type": "object",
+            "required": [
+                "items"
+            ],
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/v1.TagSuggestItem"
+                    }
+                },
+                "language": {
+                    "description": "Language is the BCP 47 tag new tag names should be written in, e.g. \"it\" or \"en-US\".",
+                    "type": "string"
+                },
+                "tags": {
+                    "description": "Tags are the names of the tags that already exist; the model reuses them where it can.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "v1.TagSuggestResult": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/v1.TagSuggestResultItem"
+                    }
+                }
+            }
+        },
+        "v1.TagSuggestResultItem": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "tags": {
+                    "description": "Tags holds at most tagSuggestMaxTagsPerItem names. A name matching an existing tag\n(ignoring case) is returned with that tag's exact spelling.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
                     }
                 }
             }

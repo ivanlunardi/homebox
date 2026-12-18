@@ -216,8 +216,16 @@ type chatCompletionResponse struct {
 	} `json:"choices"`
 }
 
-// askVisionModel sends the photo with the given prompts and returns the model's raw answer.
+// askVisionModel sends the prompts, plus the photo when dataURI is not empty, and returns
+// the model's raw answer.
 func askVisionModel(ctx context.Context, conf config.AIConf, dataURI, systemPrompt, userText string) (string, error) {
+	var userContent any = userText
+	if dataURI != "" {
+		userContent = []any{
+			map[string]any{"type": "text", "text": userText},
+			map[string]any{"type": "image_url", "image_url": map[string]string{"url": dataURI}},
+		}
+	}
 	body, err := json.Marshal(map[string]any{
 		"model":       conf.Model,
 		"temperature": 0.2,
@@ -225,10 +233,7 @@ func askVisionModel(ctx context.Context, conf config.AIConf, dataURI, systemProm
 		"max_tokens": 1500,
 		"messages": []any{
 			map[string]any{"role": "system", "content": systemPrompt},
-			map[string]any{"role": "user", "content": []any{
-				map[string]any{"type": "text", "text": userText},
-				map[string]any{"type": "image_url", "image_url": map[string]string{"url": dataURI}},
-			}},
+			map[string]any{"role": "user", "content": userContent},
 		},
 	})
 	if err != nil {
@@ -265,7 +270,7 @@ func askVisionModel(ctx context.Context, conf config.AIConf, dataURI, systemProm
 	}
 
 	content := completion.Choices[0].Message.Content
-	log.Debug().Int("image_bytes", base64.StdEncoding.DecodedLen(len(dataURI))).Str("answer", truncateRunes(content, 500)).Msg("AI image identification answer")
+	log.Debug().Int("image_bytes", base64.StdEncoding.DecodedLen(len(dataURI))).Str("answer", truncateRunes(content, 500)).Msg("AI model answer")
 	return content, nil
 }
 

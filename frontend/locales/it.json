@@ -910,14 +910,18 @@
         "unsupported": "La scansione RA non è supportata da questo browser"
     },
     "tags": {
+        "generate_tags": "Genera tag",
+        "generate_tags_confirm": "Chiedere all'AI fino a 5 tag per ognuno dei {count} oggetti, riutilizzando i tag esistenti dove possibile? Gli oggetti mantengono i tag che hanno già.",
         "no_results": "Nessun Tag Trovato",
         "tag_delete_confirm": "Sei sicuro di voler cancellare questo Tag? Questa azione non può essere annullata.",
         "toast": {
             "failed_delete_tag": "Cancellazione Tag non riuscita",
+            "failed_generate_tags": "Generazione dei tag non riuscita",
             "failed_load_tag": "Caricamento tag non riuscito",
             "failed_update_tag": "Aggiornamento tag non riuscito",
             "tag_deleted": "Tag cancellato",
-            "tag_updated": "Tag aggiornato"
+            "tag_updated": "Tag aggiornato",
+            "tags_generated": "Nessun oggetto ha ricevuto nuovi tag | 1 oggetto ha ricevuto nuovi tag | {count} oggetti hanno ricevuto nuovi tag"
         },
         "update_tag": "Aggiorna Tag"
     },

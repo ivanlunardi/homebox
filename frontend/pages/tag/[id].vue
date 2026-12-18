@@ -3,6 +3,10 @@
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
+  import MdiLoading from "~icons/mdi/loading";
+  import MdiTagMultiple from "~icons/mdi/tag-multiple";
+  import { suggestAndApplyTags } from "~/composables/use-suggest-tags";
+  import { useServerAIIdentify } from "~/composables/use-photo-identify";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Card } from "@/components/ui/card";
@@ -31,7 +35,7 @@
     middleware: ["auth"],
   });
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const { openDialog, closeDialog } = useDialog();
 
@@ -216,6 +220,31 @@
       watch: [tagId],
     }
   );
+
+  // Only on the review tag: these items were created from photos and have no tags of their own yet.
+  const preferences = useViewPreferences();
+  const aiEnabled = useServerAIIdentify();
+  const canSuggestTags = computed(() => aiEnabled.value && tagId.value === preferences.value.reviewTagId);
+  const suggesting = ref(false);
+
+  async function generateTags() {
+    const list = items.value?.items ?? [];
+    const { isCanceled } = await confirm.open(t("tags.generate_tags_confirm", { count: list.length }));
+    if (isCanceled) return;
+
+    suggesting.value = true;
+    try {
+      await tagStore.refresh();
+      const updated = await suggestAndApplyTags(api, list, tagStore.tags, tagId.value, locale.value);
+      toast.success(t("tags.toast.tags_generated", { count: updated }, updated));
+    } catch (err) {
+      console.error(err);
+      toast.error(t("tags.toast.failed_generate_tags"));
+    } finally {
+      suggesting.value = false;
+      await Promise.all([tagStore.refresh(), refreshItemList()]);
+    }
+  }
 </script>
 
 <template>
@@ -298,6 +327,16 @@
           </div>
           <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-3">
             <PageQRCode />
+            <Button
+              v-if="canSuggestTags"
+              variant="secondary"
+              :disabled="suggesting || !items?.items.length"
+              @click="generateTags"
+            >
+              <MdiLoading v-if="suggesting" class="animate-spin" />
+              <MdiTagMultiple v-else />
+              {{ $t("tags.generate_tags") }}
+            </Button>
             <Button @click="openUpdate">
               <MdiPencil />
               {{ $t("global.edit") }}

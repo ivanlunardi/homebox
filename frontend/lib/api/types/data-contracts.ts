@@ -1949,6 +1949,33 @@ export interface ResultsRepoExportOut {
   items: ExportOut[];
 }
 
+export interface TagSuggestItem {
+  description: string;
+  id: string;
+  name: string;
+}
+
+export interface TagSuggestRequest {
+  items: TagSuggestItem[];
+  /** Language is the BCP 47 tag new tag names should be written in, e.g. "it" or "en-US". */
+  language: string;
+  /** Tags are the names of the tags that already exist; the model reuses them where it can. */
+  tags: string[];
+}
+
+export interface TagSuggestResult {
+  items: TagSuggestResultItem[];
+}
+
+export interface TagSuggestResultItem {
+  id: string;
+  /**
+   * Tags holds at most tagSuggestMaxTagsPerItem names. A name matching an existing tag
+   * (ignoring case) is returned with that tag's exact spelling.
+   */
+  tags: string[];
+}
+
 export interface TelemetryStatus {
   enabled: boolean;
 }

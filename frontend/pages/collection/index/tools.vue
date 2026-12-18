@@ -196,6 +196,19 @@
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.create_missing_thumbnails_sub'))" />
             <template #button> {{ $t("tools.actions_set.create_missing_thumbnails_button") }} </template>
           </DetailAction>
+          <DetailAction v-if="aiEnabled">
+            <template #title> {{ $t("tools.actions_set.regenerate_tags") }} </template>
+            {{ $t("tools.actions_set.regenerate_tags_sub") }}
+            <template #action>
+              <Button class="min-w-52 grow" size="lg" :disabled="retag !== null" @click="regenerateAllTags">
+                <template v-if="retag">
+                  <MdiLoading class="animate-spin" />
+                  {{ retag.done }} / {{ retag.total }}
+                </template>
+                <template v-else> {{ $t("tools.actions_set.regenerate_tags_button") }} </template>
+              </Button>
+            </template>
+          </DetailAction>
           <DetailAction @action="wipeInventory">
             <template #title> {{ $t("tools.actions_set.wipe_inventory") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
@@ -219,6 +232,10 @@
   import MdiDatabase from "~icons/mdi/database";
   import MdiAlert from "~icons/mdi/alert";
   import MdiPackageVariant from "~icons/mdi/package-variant";
+  import MdiLoading from "~icons/mdi/loading";
+  import { useEventListener } from "@vueuse/core";
+  import { suggestAndApplyTags } from "~/composables/use-suggest-tags";
+  import { useServerAIIdentify } from "~/composables/use-photo-identify";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import type { CollectionExport } from "@/lib/api/classes/backups";
   import { useDialog } from "~/components/ui/dialog-provider";
@@ -229,7 +246,7 @@
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import DetailAction from "@/components/DetailAction.vue";
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const prefs = useViewPreferences();
 
   definePageMeta({
@@ -248,6 +265,46 @@
     const { data } = await pubApi.status();
     return data;
   });
+
+  const aiEnabled = useServerAIIdentify();
+  const retag = ref<{ done: number; total: number } | null>(null);
+
+  // The work runs in this tab; closing it stops it halfway.
+  useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {
+    if (retag.value) e.preventDefault();
+  });
+
+  async function regenerateAllTags() {
+    const { data, error } = await api.items.getAll();
+    if (error) {
+      toast.error(t("items.toast.failed_load_items"));
+      return;
+    }
+    const items = data.items;
+    const { isCanceled } = await confirm.open(t("tools.actions_set.regenerate_tags_confirm", { count: items.length }));
+    if (isCanceled) return;
+
+    retag.value = { done: 0, total: items.length };
+    const tagStore = useTagStore();
+    try {
+      await tagStore.refresh();
+      const updated = await suggestAndApplyTags(api, items, tagStore.tags, {
+        keepTagId: prefs.value.reviewTagId,
+        language: locale.value,
+        replace: true,
+        onProgress: done => {
+          if (retag.value) retag.value.done = done;
+        },
+      });
+      toast.success(t("tags.toast.tags_generated", { count: updated }, updated));
+    } catch (err) {
+      console.error(err);
+      toast.error(t("tags.toast.failed_generate_tags"));
+    } finally {
+      retag.value = null;
+      await tagStore.refresh();
+    }
+  }
 
   const getBillOfMaterials = () => {
     const url = api.reports.billOfMaterialsURL(prefs.value.collectionId ?? undefined);

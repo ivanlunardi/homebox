@@ -12,6 +12,9 @@
   import MdiContentSaveEdit from "~icons/mdi/content-save-edit";
   import MdiDotsVertical from "~icons/mdi/dots-vertical";
   import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
+  import MdiTagMultiple from "~icons/mdi/tag-multiple";
+  import { suggestAndApplyTags } from "~/composables/use-suggest-tags";
+  import { useServerAIIdentify } from "~/composables/use-photo-identify";
   import { Separator } from "@/components/ui/separator";
   import {
     DropdownMenu,
@@ -48,7 +51,7 @@
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const { openDialog, closeDialog } = useDialog();
 
@@ -85,6 +88,31 @@
   onMounted(() => {
     refresh();
   });
+
+  const aiEnabled = useServerAIIdentify();
+  const suggesting = ref(false);
+
+  // Adds tags: the item's own tags may have been chosen by hand, so none are removed here.
+  async function generateTags() {
+    if (!item.value) return;
+    suggesting.value = true;
+    toast.info(t("tags.generating_tags"));
+    try {
+      const tagStore = useTagStore();
+      await tagStore.refresh();
+      const updated = await suggestAndApplyTags(api, [item.value], tagStore.tags, {
+        keepTagId: preferences.value.reviewTagId,
+        language: locale.value,
+      });
+      toast.success(t("tags.toast.tags_generated", { count: updated }, updated));
+      await Promise.all([tagStore.refresh(), refresh()]);
+    } catch (err) {
+      console.error(err);
+      toast.error(t("tags.toast.failed_generate_tags"));
+    } finally {
+      suggesting.value = false;
+    }
+  }
 
   const lastRoute = ref(route.fullPath);
   watchEffect(() => {
@@ -776,6 +804,10 @@
                   <DropdownMenuItem @click="saveAsTemplate">
                     <MdiContentSaveEdit class="mr-2 size-4" />
                     {{ $t("components.template.save_as_template") }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem v-if="aiEnabled" :disabled="suggesting" @click="generateTags">
+                    <MdiTagMultiple class="mr-2 size-4" />
+                    {{ $t("tags.generate_tags") }}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem class="text-destructive focus:text-destructive" @click="deleteItem">

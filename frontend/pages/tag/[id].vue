@@ -235,7 +235,10 @@
     suggesting.value = true;
     try {
       await tagStore.refresh();
-      const updated = await suggestAndApplyTags(api, list, tagStore.tags, tagId.value, locale.value);
+      const updated = await suggestAndApplyTags(api, list, tagStore.tags, {
+        keepTagId: tagId.value,
+        language: locale.value,
+      });
       toast.success(t("tags.toast.tags_generated", { count: updated }, updated));
     } catch (err) {
       console.error(err);

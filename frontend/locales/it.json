@@ -912,6 +912,7 @@
     "tags": {
         "generate_tags": "Genera tag",
         "generate_tags_confirm": "Chiedere all'AI fino a 5 tag per ognuno dei {count} oggetti, riutilizzando i tag esistenti dove possibile? Gli oggetti mantengono i tag che hanno già.",
+        "generating_tags": "Generazione dei tag…",
         "no_results": "Nessun Tag Trovato",
         "tag_delete_confirm": "Sei sicuro di voler cancellare questo Tag? Questa azione non può essere annullata.",
         "toast": {
@@ -939,6 +940,10 @@
             "ensure_import_refs": "Verifica riferimenti di importazione",
             "ensure_import_refs_button": "Verifica riferimenti di importazione",
             "ensure_import_refs_sub": "Verifica che tutti gli articoli nel tuo inventario abbiano un campo import_ref valido. Questo viene fatto generando in modo casuale una stringa di 8 caratteri per ogni articolo che ha un campo import_ref non impostato.",
+            "regenerate_tags": "Rigenera i tag con l'AI",
+            "regenerate_tags_button": "Rigenera tag",
+            "regenerate_tags_confirm": "Sostituire i tag di tutti i {count} oggetti con fino a 5 tag suggeriti dall'AI? I tag attuali vengono tolti dagli oggetti (il tag di revisione resta). Tieni aperta questa pagina fino alla fine.",
+            "regenerate_tags_sub": "Chiede al modello AI fino a 5 tag per ogni oggetto, partendo da nome e descrizione e riutilizzando i tag esistenti quando sono adatti. I tag attuali di ogni oggetto vengono sostituiti; il tag di revisione resta. Gira in questa pagina, 20 oggetti alla volta.",
             "set_primary_photo": "Imposta foto principale",
             "set_primary_photo_button": "Imposta immagine principale",
             "set_primary_photo_confirm": "Sei sicuro di voler impostare le foto principali? Questa operazione potrebbe richiedere tempo e non può essere annullata.",

@@ -2,6 +2,10 @@
   import { useI18n } from "vue-i18n";
   import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
   import MdiExpandAllOutline from "~icons/mdi/expand-all-outline";
+  import MdiPlus from "~icons/mdi/plus";
+  import { useDialog } from "@/components/ui/dialog-provider";
+  import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import { useTreeState } from "~~/components/Tag/Tree/tree-state";
   import { Button, ButtonGroup } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -24,7 +28,7 @@
 
   const api = useUserApi();
 
-  const { data: allTags } = useAsyncData(async () => {
+  const { data: allTags, refresh: refreshTags } = useAsyncData(async () => {
     const { data, error } = await api.tags.getAll();
 
     if (error) {
@@ -33,6 +37,10 @@
 
     return data;
   });
+  // Shows a tag created from this page (or anywhere else) without reloading.
+  onServerEvent(ServerEvent.TagMutation, refreshTags);
+
+  const { openDialog } = useDialog();
 
   function buildTagTree(tags: TagOut[]): TagTreeItem[] {
     const nodes = new Map<string, TagTreeItem>();
@@ -128,7 +136,11 @@
   <BaseContainer>
     <div class="mb-2 flex justify-between">
       <BaseSectionHeader as="h1">{{ $t("global.tags") }}</BaseSectionHeader>
-      <div>
+      <div class="flex gap-2">
+        <Button class="w-9 md:w-auto" :aria-label="$t('menu.create_tag')" @click="openDialog(DialogID.CreateTag)">
+          <MdiPlus />
+          <span class="hidden md:inline">{{ $t("menu.create_tag") }}</span>
+        </Button>
         <TooltipProvider :delay-duration="0">
           <ButtonGroup>
             <Tooltip>

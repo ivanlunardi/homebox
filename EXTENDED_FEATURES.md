@@ -67,15 +67,21 @@ Without it, everything else still works and the AI buttons stay hidden.
 
 ---
 
-## 5. Generate tags for items in review (AI)
+## 5. Generate tags with AI
 
-**Problem:** Items created from photos have a name and a description but no tags, so they do not show up when browsing by tag.
+**Problem:** Items created from photos have a name and a description but no tags, so they do not show up when browsing by tag. Tags added over time also drift into near-duplicates.
 
-**Solution:** On the review tag's page, a "Generate tags" button sends the name and description of the items in review to the model, together with the names of the existing tags. The model suggests up to 5 tags per item, reusing existing tags whenever one fits (matched ignoring case); only missing tags are created. Tags are added to each item, which keeps its current tags and stays in review.
+**Solution:** The model receives the name and description of the items, together with the names of the existing tags, and suggests up to 5 tags per item, reusing existing tags whenever one fits (matched ignoring case); only missing tags are created. Three entry points:
+
+- **Review tag page:** "Generate tags" adds tags to every item in review. Items keep their current tags and stay in review.
+- **Item page:** "Generate tags" in the "More actions" menu adds tags to that item only.
+- **Collection → Tools:** "Regenerate tags" replaces the tags of every item with the suggested ones (the review tag is kept). It runs in the page with a progress counter and warns before closing.
+
+An item the model gives no tags is left unchanged.
 
 **Alternatives:** Tagging by hand with bulk edit; or letting the model invent tags freely, which quickly fills the tag list with near-duplicates.
 
-**Additional context:** Text only, no photos are sent. Items are sent 20 at a time.
+**Additional context:** Text only, no photos are sent. Items are sent 20 at a time (about 8 s per batch with Qwen3-VL 8B). Tags left unused after a regeneration are not deleted.
 
 ---
 
@@ -102,3 +108,11 @@ Without it, everything else still works and the AI buttons stay hidden.
 **Problem:** Item lists show pagination controls at both top and bottom, even when there is only one page.
 
 **Solution:** Hide the bottom controls when all items fit on one page; keep the top ones.
+
+---
+
+## 9. "Create tag" button on the tags page
+
+**Problem:** The tags page lists tags but offers no way to add one; creating a tag is only possible from the sidebar's "Create" menu.
+
+**Solution:** A "Create tag" button on the tags page opens the same dialog; the list refreshes as soon as the tag is created.

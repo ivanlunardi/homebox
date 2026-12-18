@@ -33,8 +33,7 @@ describe("suggestAndApplyTags", () => {
       api,
       [item("a", ["review"]), item("b", ["review"]), item("c", ["review", "tools"])],
       [tag("review", "Da revisionare"), tag("tools", "Attrezzi")],
-      "review",
-      "it"
+      { keepTagId: "review", language: "it" }
     );
 
     expect(updated).toBe(2);
@@ -44,5 +43,32 @@ describe("suggestAndApplyTags", () => {
     expect(patch).toHaveBeenCalledWith("b", { id: "b", tagIds: ["review", "new-garage"] });
     // The review tag is not offered to the model.
     expect(vi.mocked(api.products.suggestTags).mock.calls[0]![0].tags).toEqual(["Attrezzi"]);
+  });
+
+  test("replace drops old tags but keeps the review tag, and leaves items without suggestions alone", async () => {
+    const patch = vi.fn().mockResolvedValue({ error: false });
+    const onProgress = vi.fn();
+    const api = {
+      products: {
+        suggestTags: vi.fn().mockResolvedValue({
+          error: false,
+          data: { items: [{ id: "a", tags: ["Attrezzi"] }] },
+        }),
+      },
+      tags: { create: vi.fn() },
+      items: { patch },
+    } as unknown as UserClient;
+
+    const updated = await suggestAndApplyTags(
+      api,
+      [item("a", ["review", "old"]), item("b", ["old"])],
+      [tag("review", "Da revisionare"), tag("tools", "Attrezzi"), tag("old", "Vecchio")],
+      { keepTagId: "review", language: "it", replace: true, onProgress }
+    );
+
+    expect(updated).toBe(1);
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(patch).toHaveBeenCalledWith("a", { id: "a", tagIds: ["review", "tools"] });
+    expect(onProgress).toHaveBeenCalledWith(2);
   });
 });

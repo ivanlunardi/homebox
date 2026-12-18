@@ -1489,6 +1489,7 @@
     "tags": {
         "generate_tags": "Generate tags",
         "generate_tags_confirm": "Ask the AI for up to 5 tags for each of the {count} items, reusing existing tags where it can? Items keep their current tags.",
+        "generating_tags": "Generating tags…",
         "no_results": "No Tags Found",
         "tag_delete_confirm": "Are you sure you want to delete this tag? This action cannot be undone.",
         "toast": {
@@ -1516,6 +1517,10 @@
             "ensure_import_refs": "Ensure Import Refs",
             "ensure_import_refs_button": "Ensure Import Refs",
             "ensure_import_refs_sub": "Ensures that all items in your inventory have a valid import_ref field. This is done by randomly generating a 8 character string for each item that has an unset import_ref field.",
+            "regenerate_tags": "Regenerate Tags with AI",
+            "regenerate_tags_button": "Regenerate Tags",
+            "regenerate_tags_confirm": "Replace the tags of all {count} items with up to 5 tags suggested by the AI? Current tags are removed from the items (the review tag stays). Keep this page open until it finishes.",
+            "regenerate_tags_sub": "Asks the AI model for up to 5 tags for every item, from its name and description, reusing existing tags where they fit. Each item's current tags are replaced; the review tag is kept. Runs in this page, 20 items at a time.",
             "set_primary_photo": "Set Primary Photo",
             "set_primary_photo_button": "Set Primary Photo",
             "set_primary_photo_confirm": "Are you sure you want to set primary photos? This can take a while and cannot be undone.",

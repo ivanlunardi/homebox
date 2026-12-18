@@ -471,10 +471,10 @@
     </Dialog>
 
     <BaseContainer class="flex flex-col gap-4">
-      <BaseCard>
+      <BaseCard plain-title>
         <template #title>
-          <BaseSectionHeader>
-            <MdiAccount class="-mt-1 mr-2" />
+          <BaseSectionHeader as="h1">
+            <MdiAccount class="-mt-1 mr-2" aria-hidden="true" />
             <span> {{ $t("profile.user_profile") }} </span>
             <template #description> {{ $t("profile.user_profile_sub") }} </template>
           </BaseSectionHeader>
@@ -498,10 +498,10 @@
         <LanguageSelector />
       </BaseCard>
 
-      <BaseCard v-if="ssoEnabled">
+      <BaseCard v-if="ssoEnabled" plain-title>
         <template #title>
           <BaseSectionHeader>
-            <MdiShieldAccount class="-mt-1 mr-2" />
+            <MdiShieldAccount class="-mt-1 mr-2" aria-hidden="true" />
             <span>{{ $t("profile.sso") }}</span>
             <template #description>{{ $t("profile.sso_sub") }}</template>
           </BaseSectionHeader>
@@ -521,7 +521,7 @@
         </div>
       </BaseCard>
 
-      <BaseCard>
+      <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
             <MdiKeyVariant class="-mt-1 mr-2" />
@@ -576,7 +576,7 @@
       <ProfileWorkloadIdentity />
 
       <!-- TODO: Remove this notice once users are familiar with the collection-based settings. -->
-      <BaseCard>
+      <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
             <span> {{ $t("profile.moved_notice_title") }} </span>
@@ -603,7 +603,7 @@
           </div>
         </div>
       </BaseCard>
-      <BaseCard>
+      <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
             <MdiFill class="mr-2" />
@@ -627,7 +627,7 @@
         </div>
       </BaseCard>
 
-      <BaseCard>
+      <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
             <MdiTagCheck class="mr-2" />

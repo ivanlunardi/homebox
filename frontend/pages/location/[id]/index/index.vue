@@ -287,7 +287,7 @@
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
               <LabelTemplatePrintButton :id="location.id" type="location" variant="outline" />
               <PageQRCode />
-              <Button class="w-9 md:w-auto" @click="openCreateItem">
+              <Button class="w-9 md:w-auto" :aria-label="$t('components.location.create_item')" @click="openCreateItem">
                 <MdiPlus name="mdi-plus" />
                 <span class="hidden md:inline">
                   {{ $t("components.location.create_item") }}
@@ -299,13 +299,18 @@
                 :existing-names="(location.children ?? []).map(child => child.name)"
                 @done="refreshLocation"
               />
-              <Button class="w-9 md:w-auto" @click="goToEdit">
+              <Button class="w-9 md:w-auto" :aria-label="$t('global.edit')" @click="goToEdit">
                 <MdiPencil name="mdi-pencil" />
                 <span class="hidden md:inline">
                   {{ $t("global.edit") }}
                 </span>
               </Button>
-              <Button variant="destructive" class="w-9 md:w-auto" @click="confirmDelete()">
+              <Button
+                variant="destructive"
+                class="w-9 md:w-auto"
+                :aria-label="$t('global.delete')"
+                @click="confirmDelete()"
+              >
                 <MdiDelete name="mdi-delete" />
                 <span class="hidden md:inline">
                   {{ $t("global.delete") }}
